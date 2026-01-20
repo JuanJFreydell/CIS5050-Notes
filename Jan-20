@@ -1,0 +1,82 @@
+Process Abstraction
+
+Some benefits of processes abstractions in to provide isaolation, and protection. 
+
+What is a process? 
+
+Processes live in address spaces contianing code, data, heap and stack. Each process is just an address ranage, permissions.
+
+HW: pick a process and break it down to understand how it really works
+
+
+The kernel has a table of processes that run at the same time. The process control block contains:
+
+* State of the process:
+
+Lifetime of a process:
+
+Processes come from parent processes. Those processes come from other parents, and and the kernel turns on the first process. Then the processes spawn other processes.
+
+the first process is the systemd, and then there is a tree of other processes. That is the system process hierarchy. 
+
+The fork() system call is an almost exact clone of the parent with its own copy. The child staets running as soon as fork() returns. FORK creates an exact copy of the address space. 
+
+All the variables and the PC are iddentical, the process controll block is identical, and security attributes are similar. When fork returns there are now two PIDs. The resources are shared, they have a pointer to the same resource. There isnt a file that gets copied, the file is actually common.
+
+The fork methid returns different things for the child and for the parent, that is how you can tell which one is which.
+
+After fork() you can call the exec(), after calling exec() the AS that was identical to that of the parent becomes the AS of the program that is completely new.
+
+At the end the process can just call exit() . At the end of a programm you basically just return and this is 
+
+
+The parent calls wait(), which simply blocks until the parent exists. If a process spawns multiple children, then you can call wait and then whenever any of the children finish then wait returns. 
+
+When the process is destroyed. The kernel does not destroy the the Process control block, because the parent may still need the PCB. during this space the Address space is destroyed but not the PCB. With wait youc an wait so that there are no lingering zombie processes in the system.
+
+What happens when you enter a shell command? you parent calls fork -> exec->command->exit in the mean time the parent calls wait.
+
+
+Why interprocess communication?
+
+How does the parent and child communicate? they have a shared variable, pipes, signals, message queues, shared files, shared memory. Depending on what you want to do you can pick any of these processes.
+
+
+Pipes:
+
+* Is a FIFO channel. Pipes can be created by the pipe() system call.
+* Pipes have two ends, write and read ends.
+
+How can this be used for IPC? 
+
+Only when all write ends are closed, then the reader can know the writer is done.
+
+
+You cannnot use the same pipe to communicate in two directions because you have to close the correct ends of the pipes. So for two way comms you need two pipes.
+
+Signals:
+
+Are used for asynchronous communications. such as SIGTERM, SIGNINT, SIGSEGV. Killing a process is done through a signal. No matter where the the program is, when a signal arrives you can trigger a clinnup function that has been registered. This is called a signal handler. The signal handler cannot simply fall off the cliff, because it will return to where it was called, instead it has to call exit(). 
+
+You can use dingals to terminate buggy programs. There are malicious programs that handle signals to prevent being closed. There are multipe restrictions that the os places on signals, to prevent processes from hoarding processing time. 
+
+
+You can transmit data through pipes are hindered by the capacity of the pipe. Pipes does also not assign priorities. In such cases you can use Message Queues. They offer a richer API.
+
+
+Preemtion and scheduling.
+
+- Cooperative multitaksing has pricesses themselved yeild the CPI periodically. (the process knows the right time to yield, and less saving is involved.)
+- Preemptive multitasking: the Kernel preempts proceses periodically (prevents malicious or selfish programs from running).
+
+If im in the Address space of a process, and I have to mofe to another address space. then I have to save meta data on the PCB (process control block). then the kernel can load everything necessary to continue some other program and that is quite expensive. If this is not done efficiently then you get to a pure overhead situation. 
+
+
+
+Threads follow another approach
+
+* threads are associated with something that is cuccurently running, the stack pointer, the register, everything related to what is runnign right now that is the thread ofd exxecition. message queues, pipes, and other items are a collection of resources.
+
+
+
+The benefit of a threead is that you can have a single colelction of resource but mitiple threads of executions. That is the benefits eddiciancy. You hace the same address space, but yoiu have better executuonb because yo can have the address sopace hace two stacks and then in the code section you have two program counters.
